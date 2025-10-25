@@ -1,0 +1,44 @@
+name: Deploy to gh-pages
+
+on:
+  push:
+    branches: [ main ]
+  release:
+    types: [published]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      
+    - name: Build site with versions
+      run: |
+        # Создаем папку для сборки
+        mkdir -p build
+        
+        # Копируем основные файлы
+        cp -r *.html ru/ en/ build/
+        
+        # Если это релиз - создаем версионную папку
+        if [[ "${{ github.event_name }}" == "release" ]]; then
+          VERSION="${{ github.event.release.tag_name }}"
+          echo "Building version: $VERSION"
+          mkdir -p build/$VERSION
+          cp -r *.html ru/ en/ build/$VERSION/
+          echo "✅ Version $VERSION created"
+        fi
+        
+        # Создаем .nojekyll для статических файлов
+        touch build/.nojekyll
+        
+        echo "Site structure:"
+        find build -type f -name "*.html" | head -10
+        
+    - name: Deploy
+      uses: JamesIves/github-pages-deploy-action@v4
+      with:
+        branch: gh-pages
+        folder: build
+        clean: false
